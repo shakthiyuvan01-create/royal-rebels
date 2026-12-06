@@ -24,12 +24,12 @@ function tone(freq, t0, dur, type = 'sine', gain = 0.2, dest = sfxGain, slideTo 
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(gain, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   o.connect(g); g.connect(dest); o.start(t0); o.stop(t0 + dur + 0.05);
 }
+let noiseBuf = null; // one shared 1s buffer; each shot plays a slice with a gain envelope (no per-shot allocation)
 function noise(t0, dur, gain = 0.3, freq = 1800, dest = sfxGain) {
-  const n = Math.floor(ctx.sampleRate * dur), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-  s.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = gain;
-  s.connect(f); f.connect(g); g.connect(dest); s.start(t0);
+  s.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.setValueAtTime(gain, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  s.connect(f); f.connect(g); g.connect(dest); s.start(t0, Math.random() * 0.5, dur);
 }
 export const sfx = {
   click() { if (!ctx) return; tone(660, ctx.currentTime, 0.08, 'triangle', 0.15); },

@@ -146,12 +146,12 @@ const PAGES = {
   },
   async settings(el) {
     const s = me.settings;
-    el.innerHTML = `<div class="grid"><div class="panel"><h3>GRAPHICS & AUDIO</h3><label>Graphics quality<select id="gq">${['low', 'medium', 'high', 'ultra'].map((g) => `<option ${g === s.graphics ? 'selected' : ''} value="${g}">${g.toUpperCase()}</option>`).join('')}</select></label>
+    el.innerHTML = `<div class="grid"><div class="panel"><h3>GRAPHICS & AUDIO</h3><label>Graphics quality ${'ontouchstart' in window ? '(phones start on LOW)' : ''}<select id="gq">${['low', 'medium', 'high', 'ultra'].map((g) => `<option ${g === s.graphics ? 'selected' : ''} value="${g}">${g.toUpperCase()}</option>`).join('')}</select></label>
       <label>Music <input id="vm" type="range" min="0" max="100" value="${s.music}"></label><label>Effects <input id="vs" type="range" min="0" max="100" value="${s.sfx}"></label><label>Look sensitivity <input id="vse" type="range" min="0" max="100" value="${s.sensitivity}"></label><button id="sv" class="gold">SAVE</button></div>
       <div class="panel"><h3>PROFILE</h3><input id="pn" value="${esc(me.name)}" maxlength="16"><button id="pnb">RENAME</button><p style="color:#a79aa8">Account: ${me.guest ? 'Guest (not linked)' : esc(me.email)}</p></div>
       ${me.guest ? `<div class="panel"><h3>LINK EMAIL</h3><p style="color:#a79aa8;font-size:13px">Keeps all your progress and removes the risk of losing the recovery code.</p><input id="le" type="email" placeholder="Email"><input id="lp" type="password" placeholder="Password (8+)"><button id="lb" class="gold">LINK ACCOUNT</button></div>` : ''}
       <div class="panel"><h3>SESSION</h3><button id="lo" class="crim">LOG OUT</button></div></div>`;
-    $('#sv').onclick = () => act(async () => { me = await api('PUT', '/api/profile', { settings: { graphics: $('#gq').value, music: +$('#vm').value, sfx: +$('#vs').value, sensitivity: +$('#vse').value } }); audio.setVolumes(me.settings.music, me.settings.sfx); }, 'Settings saved to your account');
+    $('#sv').onclick = () => act(async () => { try { localStorage.setItem('rr_gfx_user', '1'); } catch {} me = await api('PUT', '/api/profile', { settings: { graphics: $('#gq').value, music: +$('#vm').value, sfx: +$('#vs').value, sensitivity: +$('#vse').value } }); audio.setVolumes(me.settings.music, me.settings.sfx); }, 'Settings saved to your account');
     $('#pnb').onclick = () => act(async () => { me = await api('PUT', '/api/profile', { name: $('#pn').value }); }, 'Name updated');
     $('#lb')?.addEventListener('click', () => act(async () => { me = await api('POST', '/api/auth/link', { email: $('#le').value, password: $('#lp').value }); }, 'Account linked'));
     $('#lo').onclick = async () => { try { await api('POST', '/api/auth/logout'); } catch {} setToken(null); me = null; showAuth(); };
@@ -164,7 +164,9 @@ function bindClaims(el) { el.querySelectorAll('[data-claim]').forEach((b) => (b.
 async function startBR() {
   if (lobby3d) { lobby3d.stop(); lobby3d = null; }
   const { startMatch } = await import('./game.js'); show('match'); document.body.classList.add('in-match'); audio.stopMusic();
-  game = window.__rr = startMatch({ container: $('#match'), settings: me.settings, character: me.equipped.character, skin: me.equipped.skin, weaponId: me.equipped.weapon, onEnd: async (result) => {
+  const userGfx = (() => { try { return localStorage.getItem('rr_gfx_user'); } catch { return null; } })();
+  const matchSettings = ('ontouchstart' in window && !userGfx) ? { ...me.settings, graphics: 'low' } : me.settings;
+  game = window.__rr = startMatch({ container: $('#match'), settings: matchSettings, character: me.equipped.character, skin: me.equipped.skin, weaponId: me.equipped.weapon, onEnd: async (result) => {
     window.__rr = game = null; document.body.classList.remove('in-match'); show('lobby'); audio.playMusic('lobby');
     if (result) { try { const r = await api('POST', '/api/match/result', result); me = r.me; await modal(`<h2>${result.placement === 1 ? 'VICTORY ROYALE' : 'Match complete'}</h2><p>Placement #${result.placement} · ${result.kills} kills</p><p>+${r.gained.coins} 🪙 · +${r.gained.xp} XP · ${r.gained.rankPoints >= 0 ? '+' : ''}${r.gained.rankPoints} RP</p>`); } catch (e) { toast(e.message); } }
     go('home');

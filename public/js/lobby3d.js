@@ -4,7 +4,7 @@ import { humanoid } from './models.js';
 
 export function mountLobby3D(el, character, skin) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); el.appendChild(renderer.domElement);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 'ontouchstart' in window ? 1.25 : 2)); el.appendChild(renderer.domElement);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, 1, 0.1, 50); camera.position.set(0, 1.7, 6); camera.lookAt(0, 1.2, 0);
   scene.add(new THREE.HemisphereLight(0xffe0c0, 0x301018, 1.1)); const key = new THREE.DirectionalLight(0xfff0d0, 2); key.position.set(3, 5, 4); scene.add(key);
   const rim = new THREE.PointLight(0xc1121f, 30, 12); rim.position.set(-3, 2, -2); scene.add(rim);
