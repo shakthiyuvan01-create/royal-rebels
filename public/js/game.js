@@ -27,9 +27,14 @@ const noise = (x, z) => Math.sin(x * 0.045) * Math.cos(z * 0.04) * 4 + Math.sin(
 export function heightAt(x, z) { const f = smooth(1.05, 0.75, Math.hypot(x, z) / R); return f * (6 + noise(x, z)) + (1 - f) * -3; }
 const TOWNS = [{ n: 'Crown Keep', x: 0, z: 0 }, { n: 'Pinewood', x: -90, z: 60 }, { n: 'Harbor Point', x: 85, z: -70 }, { n: 'Ironhold Base', x: 40, z: 105 }];
 const PHASES = [{ wait: 30, shrink: 25, r: 120, dmg: 2 }, { wait: 25, shrink: 20, r: 75, dmg: 4 }, { wait: 20, shrink: 20, r: 40, dmg: 6 }, { wait: 15, shrink: 15, r: 15, dmg: 9 }, { wait: 10, shrink: 15, r: 3, dmg: 12 }];
-const BOTS = 9;
+const DIFFS = {
+  easy:   { bots: 6, botSpeed: 0.6,  dmg: [2, 4], cool: [0.9, 1.7], acc: 0.5, botHp: 65, engage: 30, hitR2: 0.9,  pSpeed: 1.2,  assist: 0.75 },
+  normal: { bots: 8, botSpeed: 0.8,  dmg: [4, 6], cool: [0.55, 1.1], acc: 0.75, botHp: 85, engage: 38, hitR2: 0.55, pSpeed: 1.1,  assist: 0.5 },
+  hard:   { bots: 9, botSpeed: 1,    dmg: [6, 9], cool: [0.35, 0.8], acc: 1, botHp: 100, engage: 45, hitR2: 0.36, pSpeed: 1,    assist: 0 },
+};
 
-export function startMatch({ container, settings, character, skin, weaponId, onEnd }) {
+export function startMatch({ container, settings, character, skin, weaponId, difficulty = 'easy', onEnd }) {
+  const D = DIFFS[difficulty] || DIFFS.easy, BOTS = D.bots;
   const gfx = GFX[settings.graphics] || GFX.medium;
   const sens = (0.4 + (settings.sensitivity ?? 50) / 50) * 0.0022;
   container.innerHTML = `
@@ -161,7 +166,7 @@ export function startMatch({ container, settings, character, skin, weaponId, onE
   for (let i = 0; i < BOTS; i++) {
     let x, z; do { const t = Math.random() < 0.7 ? TOWNS[(Math.random() * 4) | 0] : { x: 0, z: 0 }; x = t.x + rand(-45, 45); z = t.z + rand(-45, 45); } while (heightAt(x, z) < 1 || Math.hypot(x, z) > R * 0.85 || colliders.some((c) => x > c.x0 - 1 && x < c.x1 + 1 && z > c.z0 - 1 && z < c.z1 + 1));
     const mdl = humanoid(['kael', 'nyra', 'brom', 'sera', 'dax', 'mira'][i % 6], 'default', { suit: botCols[i % 5] }); scene.add(mdl);
-    bots.push({ mdl, pos: new THREE.Vector3(x, heightAt(x, z), z), hp: 100, wander: new THREE.Vector3(x, 0, z), cool: rand(0.5, 2), strafe: Math.random() < 0.5 ? 1 : -1, strafeT: 0, alive: true, speed: 0 });
+    bots.push({ mdl, pos: new THREE.Vector3(x, heightAt(x, z), z), hp: D.botHp, wander: new THREE.Vector3(x, 0, z), cool: rand(0.5, 2), strafe: Math.random() < 0.5 ? 1 : -1, strafeT: 0, alive: true, speed: 0 });
   }
   const aliveCount = () => bots.filter((b) => b.alive).length + (player.alive ? 1 : 0);
 
@@ -194,7 +199,7 @@ export function startMatch({ container, settings, character, skin, weaponId, onE
     const pt = new THREE.Vector3();
     for (let d = 0.6; d < range; d += 0.5) {
       pt.copy(dir).multiplyScalar(d).add(origin);
-      for (const b of bots) if (b.alive && b !== ignoreBot) { const dx = pt.x - b.pos.x, dz = pt.z - b.pos.z; if (dx * dx + dz * dz < 0.36 && pt.y > b.pos.y && pt.y < b.pos.y + 2.25) return { bot: b, head: pt.y > b.pos.y + 1.7, point: pt.clone() }; }
+      for (const b of bots) if (b.alive && b !== ignoreBot) { const dx = pt.x - b.pos.x, dz = pt.z - b.pos.z; if (dx * dx + dz * dz < D.hitR2 && pt.y > b.pos.y && pt.y < b.pos.y + 2.25) return { bot: b, head: pt.y > b.pos.y + 1.7, point: pt.clone() }; }
       if (pt.y < heightAt(pt.x, pt.z)) return { point: pt.clone() };
       for (const c of colliders) if (pt.x > c.x0 && pt.x < c.x1 && pt.z > c.z0 && pt.z < c.z1 && pt.y < c.top + 3) return { point: pt.clone() };
     }
@@ -211,7 +216,9 @@ export function startMatch({ container, settings, character, skin, weaponId, onE
     if (player.cool > 0 || player.reloading > 0 || player.phase !== 'ground') return;
     if (w.mag <= 0) { reload(); return; }
     w.mag--; player.cool = 1 / d.rate; sfx.shot(d.sound);
-    const dirBase = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation), spreadK = d.spread * (player.aiming ? 0.5 : 1) * (player.vel.length() > 1 ? 1.6 : 1);
+    const dirBase = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
+    if (touch && D.assist) { let best = null, bestA = 0.14; for (const b of bots) { if (!b.alive) continue; const v = new THREE.Vector3(b.pos.x - camera.position.x, b.pos.y + 1.2 - camera.position.y, b.pos.z - camera.position.z), len = v.length(); if (len > d.range) continue; const a = dirBase.angleTo(v); if (a < bestA) { bestA = a; best = v.normalize(); } } if (best) dirBase.lerp(best, D.assist).normalize(); }
+    const spreadK = d.spread * (player.aiming ? 0.5 : 1) * (player.vel.length() > 1 ? 1.6 : 1);
     const muzzle = model.localToWorld(new THREE.Vector3(0.46, 1.0, 0.8)); let hitAny = false;
     for (let k = 0; k < d.pellets; k++) {
       const dir = dirBase.clone().add(new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(spreadK)).normalize();
@@ -331,7 +338,8 @@ export function startMatch({ container, settings, character, skin, weaponId, onE
       if (player.phase === 'fall') { player.vel.y = Math.max(player.vel.y - 25 * dt, -48); player.vel.x += (wish.x * 22 - player.vel.x) * dt; player.vel.z += (wish.z * 22 - player.vel.z) * dt; if (player.pos.y - g < 55) openChute(); }
       else if (player.phase === 'chute') { player.vel.y = -7; player.vel.x += (wish.x * 14 - player.vel.x) * dt * 2; player.vel.z += (wish.z * 14 - player.vel.z) * dt * 2; chute.position.copy(player.pos).add(new THREE.Vector3(0, 3.2, 0)); }
       else { // ground
-        const sp = (keys.ShiftLeft || keys.ShiftRight ? 8.5 : 5.5) * (character === 'nyra' ? 1.08 : 1) * (player.aiming ? 0.6 : 1) * (g < -0.2 ? 0.4 : 1);
+        const sprint = keys.ShiftLeft || keys.ShiftRight || (touch && Math.hypot(joy.x, joy.y) > 0.85);
+        const sp = (sprint ? 9 : 6) * D.pSpeed * (character === 'nyra' ? 1.08 : 1) * (player.aiming ? 0.6 : 1) * (g < -0.2 ? 0.4 : 1);
         player.vel.x += (wish.x * sp - player.vel.x) * Math.min(1, dt * 12); player.vel.z += (wish.z * sp - player.vel.z) * Math.min(1, dt * 12);
         player.vel.y -= 22 * dt; if (keys.Space && player.pos.y <= g + 0.05) player.vel.y = 7.5;
         if (mouseDown && (wdef().auto || !player._fired)) { shoot(); player._fired = true; } if (!mouseDown) player._fired = false;
@@ -368,20 +376,20 @@ export function startMatch({ container, settings, character, skin, weaponId, onE
       if (!b.alive) continue;
       const dx0 = player.pos.x - b.pos.x, dz0 = player.pos.z - b.pos.z, dist = Math.hypot(dx0, dz0);
       b.mdl.visible = dist < 150;
-      const engage = player.alive && player.phase === 'ground' && (dist < 45 || b.aggro > 0); b.aggro = Math.max(0, (b.aggro || 0) - dt);
+      const engage = player.alive && player.phase === 'ground' && (dist < D.engage || b.aggro > 0); b.aggro = Math.max(0, (b.aggro || 0) - dt);
       let tx, tz, sp = 3;
       if (!inZone(b.pos.x, b.pos.z)) { tx = zone.cx; tz = zone.cz; sp = 5; }
       else if (engage) { b.strafeT -= dt; if (b.strafeT < 0) { b.strafeT = rand(1, 2.5); b.strafe *= -1; } const desired = dist > 22 ? 1 : dist < 10 ? -1 : 0, ux = dx0 / (dist || 1), uz = dz0 / (dist || 1); tx = b.pos.x + ux * desired * 10 - uz * b.strafe * 6; tz = b.pos.z + uz * desired * 10 + ux * b.strafe * 6; sp = 4.5; }
       else { if (Math.hypot(b.pos.x - b.wander.x, b.pos.z - b.wander.z) < 3 || Math.random() < 0.002) { const a = rand(0, 7), d = rand(10, 40); b.wander.set(clamp(b.pos.x + Math.cos(a) * d, -R * 0.85, R * 0.85), 0, clamp(b.pos.z + Math.sin(a) * d, -R * 0.85, R * 0.85)); } tx = b.wander.x; tz = b.wander.z; }
-      let dx = tx - b.pos.x, dz = tz - b.pos.z; const dl = Math.hypot(dx, dz);
+      sp *= D.botSpeed; let dx = tx - b.pos.x, dz = tz - b.pos.z; const dl = Math.hypot(dx, dz);
       if (dl > 0.5) { dx /= dl; dz /= dl; b.pos.x += dx * sp * dt; b.pos.z += dz * sp * dt; b.speed = sp; b.face = Math.atan2(dx, dz); } else b.speed = 0;
       resolve(b.pos, 0.45); b.pos.y = Math.max(heightAt(b.pos.x, b.pos.z), -0.3);
       if (b.mdl.visible) { b.mdl.position.copy(b.pos); b.mdl.rotation.y = engage ? Math.atan2(dx0, dz0) : (b.face || 0); animateWalk(b.mdl, b.speed, dt); b.mdl.userData.armR.rotation.x = engage ? -Math.PI / 2 : 0; }
       b.cool -= dt;
-      if (engage && b.cool <= 0 && dist < 50) {
-        b.cool = rand(0.35, 0.8); const chance = clamp(0.5 - dist / 140, 0.08, 0.5) * (player.aiming ? 0.85 : 1) * (Math.hypot(player.vel.x, player.vel.z) > 5 ? 0.7 : 1);
+      if (engage && b.cool <= 0 && dist < D.engage + 8) {
+        b.cool = rand(D.cool[0], D.cool[1]); const chance = D.acc * clamp(0.5 - dist / 140, 0.08, 0.5) * (player.aiming ? 0.85 : 1) * (Math.hypot(player.vel.x, player.vel.z) > 5 ? 0.7 : 1);
         tracer(tT0.set(b.pos.x, b.pos.y + 1.4, b.pos.z), tT1.set(player.pos.x + rand(-1, 1) * (chance < 0.3 ? 1.6 : 0.2), player.pos.y + 1.2, player.pos.z + rand(-1, 1) * 0.3), true); if (dist < 35) sfx.shot('ar');
-        if (Math.random() < chance) hurtPlayer(6 + Math.random() * 3);
+        if (Math.random() < chance) hurtPlayer(D.dmg[0] + Math.random() * (D.dmg[1] - D.dmg[0]));
       }
     }
 
