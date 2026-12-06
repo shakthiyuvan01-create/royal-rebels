@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b0509">
+<title>ROYAL REBELS</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="start" class="screen"><div class="crest">♛</div><h1>ROYAL REBELS</h1><p class="tag">RULE THE BATTLE. OWN THE CROWN.</p><button id="startBtn" class="gold big">TAP TO START</button><small>Sound on for the full experience</small></div>
+<div id="intro" class="screen hidden"><canvas id="introCanvas"></canvas><button id="skipIntro" class="ghost">SKIP ▸</button></div>
+<div id="loading" class="screen hidden">
+  <div class="poster"><div class="sun"></div><div class="ridge r1"></div><div class="ridge r2"></div><div class="ridge r3"></div><div class="jet">✈</div><div class="warrior w1"></div><div class="warrior w2"></div><div class="warrior w3"></div></div>
+  <div class="load-ui"><h2>ROYAL REBELS</h2><div id="loadTip" class="tip"></div><div class="bar"><b id="loadBar"></b></div><span id="loadPct">0%</span></div>
+</div>
+<div id="auth" class="screen hidden"><div class="card">
+  <h1>ROYAL REBELS</h1><p class="tag">Sign in to save your progress to the cloud</p>
+  <div class="auth-grid">
+    <button data-p="google" class="prov">Continue with Google</button>
+    <button data-p="guest" class="prov guest">Play as Guest</button>
+    <button data-p="x" class="prov">Continue with X</button>
+    <button data-p="facebook" class="prov">Continue with Facebook</button>
+    <button data-p="email" class="prov mail">Email account</button>
+  </div>
+  <div id="emailForm" class="hidden">
+    <div class="tabs"><button data-t="login" class="on">LOG IN</button><button data-t="register">CREATE ACCOUNT</button></div>
+    <input id="aName" placeholder="Player name (new accounts)" maxlength="16" class="hidden">
+    <input id="aEmail" type="email" placeholder="Email" autocomplete="email">
+    <input id="aPass" type="password" placeholder="Password (8+ characters)" autocomplete="current-password">
+    <button id="aGo" class="gold">LOG IN</button>
+  </div>
+  <div id="recover"><a href="#" id="recLink">Lost a guest account? Recover with code</a></div>
+  <div id="authMsg" class="msg"></div>
+</div></div>
+<div id="lobby" class="screen hidden">
+  <header>
+    <div id="who" class="who"></div>
+    <div id="wallet" class="wallet"></div>
+  </header>
+  <nav id="nav"></nav>
+  <main id="page"></main>
+</div>
+<div id="match" class="screen hidden"></div>
+<div id="modal" class="hidden"><div class="box"><div id="modalBody"></div><button id="modalOk" class="gold">OK</button></div></div>
+<div id="toast"></div>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

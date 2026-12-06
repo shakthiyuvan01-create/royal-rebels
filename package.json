@@ -1,0 +1,7 @@
+{
+  "name": "royal-rebels",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Royal Rebels - Stage 1 vertical slice (auth, lobby, playable 3D Battle Royale prototype)",
+  "scripts": { "start": "node server.js", "test": "node --test test/api.test.js" }
+}
