@@ -254,7 +254,7 @@ export function startMatch({ container, settings, character, skin, weaponId, onE
   // touch controls
   let touchLook = false; const joy = { x: 0, y: 0 };
   if ('ontouchstart' in window) {
-    $('#touch').classList.remove('hidden'); touchLook = true; cp.querySelector('small').textContent = 'Left stick move · drag right side to aim'; cp.onclick = () => { paused = false; cp.classList.add('hidden'); };
+    $('#touch').classList.remove('hidden'); touchLook = true; cp.firstChild.textContent = 'TAP TO PLAY'; cp.querySelector('small').textContent = 'Left stick move · drag right side to aim'; cp.onclick = () => { paused = false; cp.classList.add('hidden'); };
     const j = $('#joy'); j.addEventListener('touchmove', (e) => { const r = j.getBoundingClientRect(), t = e.touches[0]; joy.x = clamp((t.clientX - r.left - r.width / 2) / (r.width / 2), -1, 1); joy.y = clamp((t.clientY - r.top - r.height / 2) / (r.height / 2), -1, 1); e.preventDefault(); }, { passive: false });
     j.addEventListener('touchend', () => { joy.x = joy.y = 0; });
     let last = null; canvas.addEventListener('touchmove', (e) => { const t = e.touches[e.touches.length - 1]; if (last && t.clientX > innerWidth / 2) { player.yaw -= (t.clientX - last.x) * sens * 1.6; player.pitch = clamp(player.pitch - (t.clientY - last.y) * sens * 1.6, -1.2, 1.2); } last = { x: t.clientX, y: t.clientY }; }, { passive: true }); canvas.addEventListener('touchend', () => (last = null));

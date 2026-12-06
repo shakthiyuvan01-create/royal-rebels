@@ -353,5 +353,9 @@ const server = http.createServer(async (req, res) => {
     res.end(data);
   });
 });
-if (require.main === module) server.listen(PORT, () => console.log(`Royal Rebels on http://localhost:${PORT}`));
+if (require.main === module) server.listen(PORT, () => {
+  console.log(`Royal Rebels on http://localhost:${PORT}`);
+  const nets = require('os').networkInterfaces();
+  for (const list of Object.values(nets)) for (const n of list) if (n.family === 'IPv4' && !n.internal) console.log(`On your phone (same Wi-Fi): http://${n.address}:${PORT}`);
+});
 module.exports = server;

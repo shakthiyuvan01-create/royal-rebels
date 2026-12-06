@@ -12,7 +12,7 @@ const clickSound = () => document.addEventListener('click', (e) => { if (e.targe
 clickSound();
 
 // ---------- boot: start -> intro -> loading -> auth/lobby ----------
-$('#startBtn').onclick = () => { audio.unlock(); audio.playMusic('intro'); show('intro'); const intro = playIntro($('#introCanvas'), startLoading); $('#skipIntro').onclick = () => intro.skip(); };
+$('#startBtn').onclick = () => { if ('ontouchstart' in window) { document.body.classList.add('touch'); try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); } catch {} } audio.unlock(); audio.playMusic('intro'); show('intro'); const intro = playIntro($('#introCanvas'), startLoading); $('#skipIntro').onclick = () => intro.skip(); };
 const TIPS = ['Land fast, loot faster. Crates glow gold.', 'Stay inside the white circle — the storm hurts more every phase.', 'Event live: REIGN OF THE CROWN. Finish missions to earn the Reign Sovereign skin.', 'Red smoke marks an airdrop. It holds the best weapons — and attracts company.', 'Headshots deal double damage.', 'Lost your guest account? Save your recovery code!', 'Link an email to your guest account so your progress is never lost.'];
 async function startLoading() {
   show('loading'); audio.playMusic('lobby'); let i = 0; $('#loadTip').textContent = TIPS[0];
@@ -163,9 +163,9 @@ function bindClaims(el) { el.querySelectorAll('[data-claim]').forEach((b) => (b.
 // ---------- match ----------
 async function startBR() {
   if (lobby3d) { lobby3d.stop(); lobby3d = null; }
-  const { startMatch } = await import('./game.js'); show('match'); audio.stopMusic();
+  const { startMatch } = await import('./game.js'); show('match'); document.body.classList.add('in-match'); audio.stopMusic();
   game = window.__rr = startMatch({ container: $('#match'), settings: me.settings, character: me.equipped.character, skin: me.equipped.skin, weaponId: me.equipped.weapon, onEnd: async (result) => {
-    window.__rr = game = null; show('lobby'); audio.playMusic('lobby');
+    window.__rr = game = null; document.body.classList.remove('in-match'); show('lobby'); audio.playMusic('lobby');
     if (result) { try { const r = await api('POST', '/api/match/result', result); me = r.me; await modal(`<h2>${result.placement === 1 ? 'VICTORY ROYALE' : 'Match complete'}</h2><p>Placement #${result.placement} · ${result.kills} kills</p><p>+${r.gained.coins} 🪙 · +${r.gained.xp} XP · ${r.gained.rankPoints >= 0 ? '+' : ''}${r.gained.rankPoints} RP</p>`); } catch (e) { toast(e.message); } }
     go('home');
   } });
